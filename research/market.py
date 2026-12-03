@@ -56,7 +56,7 @@ def band_hit_rate(spy_daily, vix_close, n=250):
     return 100 * sum(hits) / len(hits), sum(ratios) / len(ratios), len(hits)
 
 
-def vix_analysis(ds, sday, spy=None, qqq=None):
+def vix_analysis(ds, sday, spy=None, qqq=None, iwm=None):
     """VIX level, change, intraday path, 20-day / 1-year context and the SPY/QQQ implied moves for session sday."""
     days = _vix_days(ds)
     daily = _daily_closes(ds)
@@ -90,12 +90,12 @@ def vix_analysis(ds, sday, spy=None, qqq=None):
     v["vs_sma20"] = (level / v["sma20"] - 1) * 100 if v["sma20"] else None
     spy_daily = [(datetime.fromisoformat(b["begins_at"][:10]).date(), float(b["close_price"])) for b in ds.series("SPY", "day")]
     v["band"] = band_hit_rate([x for x in spy_daily if x[0] < sday], hist)
-    for key, r in (("spy", spy), ("qqq", qqq)):
+    for key, r in (("spy", spy), ("qqq", qqq), ("iwm", iwm)):
         if not (r and r.get("ok") and r.get("levels", {}).get("PDC")):
             continue
         em = v["em_pct"]
-        if key == "qqq" and spy and spy.get("atr_pct") and r.get("atr_pct"):
-            em *= r["atr_pct"] / spy["atr_pct"]  # QQQ has no VIX of its own here: scale by its ATR vs SPY's
+        if key in ("qqq", "iwm") and spy and spy.get("atr_pct") and r.get("atr_pct"):
+            em *= r["atr_pct"] / spy["atr_pct"]  # QQQ and IWM have no VIX of their own here: scale by ATR vs SPY's
         pdc = r["levels"]["PDC"]
         used = ((r["hi"] - r["lo"]) / pdc * 100) / (2 * em) if r.get("hi") is not None and em else None
         v[key] = {"em": em, "lo": pdc * (1 - em / 100), "hi": pdc * (1 + em / 100), "pts": pdc * em / 100, "used": used,

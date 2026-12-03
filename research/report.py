@@ -462,7 +462,7 @@ def _brief_market(res, bench, ds, sday):
             continue
         vw = "" if not r["vwap"] else (" &middot; above VWAP" if r["price"] > r["vwap"] else " &middot; below VWAP")
         out.append(f"<li><b>{b}</b> {R.num(r['price'])} {R.pct(r['day_pct'])} &middot; {R.bias(r)}{vw}</li>")
-    v = M.vix_analysis(ds, sday, res.get("SPY", {}), res.get("QQQ", {}))
+    v = M.vix_analysis(ds, sday, res.get("SPY", {}), res.get("QQQ", {}), res.get("IWM", {}))
     if v and v.get("spy"):
         m = v["spy"]
         out.append(f"<li><b>SPY expected range today</b> &plusmn;{m['em']:.2f}% ({R.num(m['lo'])}&ndash;{R.num(m['hi'])}), from VIX</li>")
@@ -534,7 +534,105 @@ def _brief_events(day, events_path):
     return ("<ul>" + "".join(items) + "</ul>") if items else "<p>No calendar flags and no policy or macro events filed.</p>"
 
 
+def _index_desk(res, ds, sday, events_path, ctx_day):
+    """Super 20 Stocks: SPY, QQQ, IWM and VIX read-out, then a rules-based day-trading plan.
+
+    Every number and every plan line is a fixed rule on the data, so the email can be checked by hand."""
+    names = ("SPY", "QQQ", "IWM")
+    v = M.vix_analysis(ds, sday, res.get("SPY", {}), res.get("QQQ", {}), res.get("IWM", {}))
+    rows = []
+    for sym in names:
+        r = res.get(sym, {})
+        if not r.get("ok"):
+            rows.append([f"<b>{sym}</b>", R.NA, R.NA, R.NA, R.NA, R.NA, R.NA, R.NA])
+            continue
+        lv = r.get("levels", {})
+        above = "above" if r.get("vwap") and r["price"] > r["vwap"] else "below" if r.get("vwap") else None
+        em = v.get(sym.lower()) if v else None
+        band = f"&plusmn;{em['em']:.2f}% ({R.num(em['lo'])}&ndash;{R.num(em['hi'])})" if em else R.NA
+        rows.append([f"<b>{sym}</b>", R.num(r["price"]), R.pct(r["day_pct"]),
+                     f"{above} {R.num(r['vwap'])}" if above else R.NA,
+                     R.pct(r["ret30"]) if r.get("ret30") is not None else R.NA,
+                     R.bias(r), band,
+                     f"{R.num(lv.get('PDH'))} / {R.num(lv.get('PDL'))}"])
+    table = R.table(["Index", "Last", "Day", "vs VWAP", "30 min", "Bias", "Expected range", "Prior H / L"],
+                    rows, left=1)
+    out = [table]
+    items = []
+    if v:
+        items += _vix_lines(v)[:2]                       # VIX level and today's path
+        items += [x for x in _vix_lines(v) if "Warning" in x]
+    spy, qqq, iwm = (res.get(s, {}) for s in names)
+    if spy.get("ok") and qqq.get("ok") and iwm.get("ok"):
+        d_q, d_i = qqq["day_pct"] - spy["day_pct"], iwm["day_pct"] - spy["day_pct"]
+        items.append(f"<li><b>QQQ vs SPY:</b> {R.pct(d_q)} &rarr; "
+                     + ("tech leading" if d_q > 0.15 else "tech lagging" if d_q < -0.15 else "moving together") + "</li>")
+        items.append(f"<li><b>IWM vs SPY:</b> {R.pct(d_i)} &rarr; "
+                     + ("small caps leading: broad risk appetite" if d_i > 0.15 else
+                        "small caps lagging: narrow market" if d_i < -0.15 else "moving together") + "</li>")
+    out.append("<ul>" + "".join(items) + "</ul>")
+    out.append("<h4>Day-trading plan (rules, not forecasts)</h4>" + _playbook(res, v, events_path, ctx_day))
+    return "".join(out)
+
+
+def _playbook(res, v, events_path, ctx_day):
+    names = ("SPY", "QQQ", "IWM")
+    ok = [res[s] for s in names if res.get(s, {}).get("ok") and res[s].get("vwap")]
+    if not v:
+        return "<p>VIX data missing: no regime call today.</p>"
+    if len(ok) < 3:
+        return "<p>SPY, QQQ or IWM has no VWAP today: no regime call.</p>"
+    spy, qqq, iwm = (res[s] for s in names)
+    above = [r["price"] > r["vwap"] for r in ok]
+    vix, vchg = v["level"], v["chg_pct"] or 0
+    if vix >= 25 or vchg >= 8:
+        regime, rule = "HIGH VOLATILITY", ("half size; trade only fades back toward VWAP and the range edges; "
+                                           "no breakouts before 10:00 ET")
+    elif all(above) and all(r["day_pct"] > 0 for r in ok) and vix < 20:
+        regime, rule = "TREND UP", ("buy pullbacks to VWAP on the leader; long opening-range breaks need "
+                                    "volume above normal")
+    elif not any(above) and all(r["day_pct"] < 0 for r in ok) and vix < 25:
+        regime, rule = "TREND DOWN", ("sell rallies into VWAP on the leader; short opening-range breaks need "
+                                      "volume above normal")
+    else:
+        regime, rule = "MIXED", ("no broad-market trade; trade only the strongest index, and only after it "
+                                 "crosses VWAP on volume")
+    leader = max(ok, key=lambda r: abs(r.get("day_pct") or 0))
+    lines = [f"<li><b>Regime: {regime}.</b> VIX {v['level']:.1f} ({v['regime']}); "
+             f"SPY, QQQ, IWM {sum(above)} of 3 above VWAP. {rule[0].upper() + rule[1:]}.</li>",
+             f"<li><b>Trade the leader:</b> {leader['sym']} ({R.pct(leader['day_pct'])} today), "
+             f"the index with the biggest move. Use its VWAP as the flip level.</li>"]
+    if qqq.get("day_pct") is not None and iwm.get("day_pct") is not None:
+        if (qqq["day_pct"] > 0.3 and iwm["day_pct"] < -0.3) or (qqq["day_pct"] < -0.3 and iwm["day_pct"] > 0.3):
+            lines.append("<li><b>Divergence:</b> QQQ and IWM are moving in opposite directions. Cut size by half "
+                         "and trade only the index with the stronger 30-minute trend.</li>")
+    levels = []
+    for s in names:
+        r = res[s]
+        lv = r.get("levels", {})
+        levels.append(f"{s} PDH {R.num(lv.get('PDH'))} / PDL {R.num(lv.get('PDL'))} / VWAP {R.num(r['vwap'])}")
+    lines.append("<li><b>Key levels:</b> " + " &middot; ".join(levels) + "</li>")
+    events, _ = load_events(events_path, ctx_day)
+    high = [e for e in events if e.get("impact") == "High"]
+    if high:
+        e = high[0]
+        lines.append(f"<li><b>Event risk:</b> no entries 5 minutes before or after {escape(e['time_ct'])} CT "
+                     f"({escape(e['event'])}).</li>")
+    lines.append("<li><b>Always:</b> no new entries in the first 5 minutes after the open; flat by 15:55 ET; "
+                 "stop trading for the day after a 2% loss.</li>")
+    return "<ul>" + "".join(lines) + "</ul>"
+
+
 def _brief_body(agent, res, syms, bench, earn, ds, sday, ctx_day, events_path):
+    if agent == "super100":
+        n_top = 10
+        top, note = _top(res, syms, n_top)
+        out = "<h3>Index desk: SPY, QQQ, IWM, VIX</h3>" + _index_desk(res, ds, sday, events_path, ctx_day)
+        out += "<h3>Breadth</h3><ul>" + "".join(_breadth(res, syms, ds, day_only=True)) + "</ul>"
+        out += f"<h3>Top {n_top} setups</h3>" + _brief_setups(top, note)
+        out += "<h3>Watch</h3>" + _brief_watch(res, syms, earn, 2, rsi=None)
+        out += "<h3>Events and calendar</h3>" + _brief_events(ctx_day, events_path)
+        return out
     secs = modern_layout(agent)
     table, stats = _brief_sectors(res, secs)
     valid = [x for x in stats if x[1] is not None]

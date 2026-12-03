@@ -228,7 +228,7 @@ def test_end_to_end_report_closed_session(agent):
     syms = {"mag7": MAG7 + ["SPY", "QQQ"], "aisectors": ai_symbols() + ["SPY", "QQQ", "SMH", "XLU"],
             "modern": modern_symbols() + ["SPY", "QQQ"],
             "ai100": modern_symbols(agent="ai100") + ["SPY", "QQQ"],
-            "super100": modern_symbols(agent="super100") + ["SPY", "QQQ"]}[agent]
+            "super100": modern_symbols(agent="super100") + ["SPY", "QQQ", "IWM"]}[agent]
     session = date(2026, 10, 12)
     ds = _synthetic_dataset(syms, session)
     now = datetime(2026, 10, 13, 1, 0, tzinfo=CT)
@@ -539,9 +539,13 @@ def test_super100_universe_and_report():
     calls = plan("super100", datetime(2026, 10, 27, 8, 30, tzinfo=CT))
     assert sum(t.endswith("get_index_historicals") for t, _ in calls) == 2
     ds = _synthetic_dataset(syms + bench, date(2026, 10, 12))
+    ds.indexes["VIX"] = 18.0                                   # the VIX is an index quote, not a stock
     title, html, missing, mode = build("super100", ds, datetime(2026, 10, 13, 1, 0, tzinfo=CT), test=True)
     assert title.startswith("[TEST] Super 20 Stocks Research") and missing == []
-    assert ">Market</h3>" in html and ">Sectors</h3>" in html and "Top 10 setups</h3>" in html and "Weekend checklist" not in html and html.index("Top 10 setups") < html.index(">Sectors</h3>")
+    assert "Index desk: SPY, QQQ, IWM, VIX</h3>" in html and "Day-trading plan" in html and "Regime:" in html
+    assert ">Sectors</h3>" not in html and ">Sectors<" not in html
+    assert "Top 10 setups</h3>" in html and "Weekend checklist" not in html
+    assert html.index("Index desk: SPY, QQQ, IWM, VIX") < html.index("Top 10 setups</h3>")
 
 
 def _er_dataset(today):
