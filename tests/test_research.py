@@ -870,3 +870,22 @@ def test_ai100_report_shows_context_and_events(tmp_path):
                                "source": "https://example.com/claims"}]))
     _, html, missing, _ = build("ai100", ds, datetime(2026, 10, 13, 1, 0, tzinfo=CT), test=True, events_path=str(f))
     assert "Events and calendar</h3>" in html and "Jobless claims" in html
+
+
+def test_index_playbook_sizes_trend_day_and_flags_divergence():
+    from research.report import _playbook, _spread_bps
+    from types import SimpleNamespace
+    ds = SimpleNamespace(quotes={"SPY": {"quote": {"bid_price": "99.99", "ask_price": "100.01"}},
+                                 "QQQ": {"quote": {"bid_price": "99.00", "ask_price": "100.00"}}})
+    assert round(_spread_bps(ds, "SPY"), 2) == 2.0 and _spread_bps(ds, "QQQ") > 5 and _spread_bps(ds, "IWM") is None
+
+    def idx(sym, day):
+        return {"sym": sym, "ok": True, "price": 101.0, "vwap": 100.0, "day_pct": day, "atr": 2.0, "range_used": 0.4,
+                "levels": {"PDH": 102, "PDL": 98, "POC": 100, "VAH": 101, "VAL": 99}, "div": "none"}
+    res = {"SPY": idx("SPY", 0.5), "QQQ": idx("QQQ", 0.6), "IWM": idx("IWM", 0.7)}
+    v = {"level": 16.0, "chg_pct": -2.0, "regime": "normal"}
+    html = _playbook(res, v, ds, None, date(2026, 10, 12))
+    assert "Regime: TREND UP" in html and "Size:</b>" in html and "1 ATR stop" in html
+    assert "RSI divergence" not in html  # 'none' is not a divergence
+    res["IWM"]["div"] = "bearish"  # IWM has the biggest move, so it is the leader
+    assert "RSI divergence on IWM (bearish)" in _playbook(res, v, ds, None, date(2026, 10, 12))

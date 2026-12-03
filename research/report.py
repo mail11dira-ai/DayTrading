@@ -15,6 +15,10 @@ from . import collect, market as M, render as R
 from .events import load_events, session_context
 from .analyze import analyze, detect_mode, earnings_within, now_ct
 from .universe import (AI_SECTORS, EMPTY_LAYER_NOTE, INVERSE, modern_layout, symbols)
+from src.risk import RiskLimits, position_size
+
+ACCOUNT_EQUITY = 25_000.0  # the paper account used throughout this repo (src/risk.py limits apply)
+MAX_SPREAD_BPS = 5.0       # convention, not validated: wider index spreads make stops unreliable
 
 TITLES = {"mag7": "MAG 7", "aisectors": "AI Sectors", "modern": "Modern AI Sectors", "ai100": "AI Sectors 100",
           "super100": "Super 20 Stocks"}
@@ -534,6 +538,65 @@ def _brief_events(day, events_path):
     return ("<ul>" + "".join(items) + "</ul>") if items else "<p>No calendar flags and no policy or macro events filed.</p>"
 
 
+def _spread_bps(ds, sym):
+    """Bid-ask spread in basis points from the live quote, or None if the quote lacks a two-sided market."""
+    q = (ds.quotes.get(sym) or {}).get("quote", {})
+    try:
+        bid, ask = float(q["bid_price"]), float(q["ask_price"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    mid = (bid + ask) / 2
+    return (ask - bid) / mid * 1e4 if mid > 0 and ask >= bid else None
+
+
+def _div(r):
+    """RSI divergence label, or None when there is none (the analysis returns 'none' or None)."""
+    d = r.get("div")
+    return None if d in (None, "", "none", False) else str(d)
+
+
+def _index_tech(res, ds, names):
+    """Technical detail for SPY, QQQ and IWM: daily trend, momentum, volatility, volume and liquidity."""
+    def row(label, fn):
+        return [f"<b>{label}</b>"] + [fn(res[s], s) if res.get(s, {}).get("ok") else R.NA for s in names]
+
+    def above(r):
+        ma = [r.get(k) for k in ("sma20", "sma50", "sma200")]
+        ok = [m for m in ma if m is not None]
+        return f"{sum(r['price'] > m for m in ok)} of {len(ok)} above SMA 20/50/200" if ok else R.NA
+
+    def spread(r, s):
+        bps = _spread_bps(ds, s)
+        if bps is None:
+            return R.NA
+        txt = f"{bps:.1f} bp"
+        return f'<span class="r">{txt} (wide)</span>' if bps > MAX_SPREAD_BPS else txt
+
+    def sqz(r, _):
+        return f"{r['sqz'][0]} ({r['sqz'][1]} bars)" if r.get("sqz") else R.NA
+
+    def vp(r, _):
+        lv = r.get("levels", {})
+        return f"{R.num(lv.get('POC'))} / {R.num(lv.get('VAH'))} / {R.num(lv.get('VAL'))}" if lv.get("POC") else R.NA
+
+    rows = [
+        row("Daily trend", lambda r, _: above(r)),
+        row("Daily RSI(14)", lambda r, _: R.num(r.get("rsi_d"), 0)),
+        row("Daily ATR", lambda r, _: f"{R.num(r.get('atr'))} ({r['atr_pct']:.2f}%)" if r.get("atr") else R.NA),
+        row("Today's range used", lambda r, _: f"{r['range_used']:.0%} of ATR" if r.get("range_used") is not None else R.NA),
+        row("5-min RSI(14)", lambda r, _: R.num(r.get("rsi_5"), 0)),
+        row("5-min MACD histogram", lambda r, _: ("positive" if r["macd_hist"] > 0 else "negative")
+            if r.get("macd_hist") is not None else R.NA),
+        row("ADX(14) / trend checks", lambda r, _: f"{R.num(r.get('adx'), 0)} / {r.get('conf', 0)} of 2"
+            if r.get("adx") is not None else R.NA),
+        row("Squeeze (TTM)", sqz),
+        row("RSI divergence", lambda r, _: _div(r) or "none"),
+        row("Volume POC / VAH / VAL", vp),
+        row("Bid-ask spread", spread),
+    ]
+    return R.table(["Technical", *names], rows, left=1)
+
+
 def _index_desk(res, ds, sday, events_path, ctx_day):
     """Super 20 Stocks: SPY, QQQ, IWM and VIX read-out, then a rules-based day-trading plan.
 
@@ -557,7 +620,7 @@ def _index_desk(res, ds, sday, events_path, ctx_day):
                      f"{R.num(lv.get('PDH'))} / {R.num(lv.get('PDL'))}"])
     table = R.table(["Index", "Last", "Day", "vs VWAP", "30 min", "Bias", "Expected range", "Prior H / L"],
                     rows, left=1)
-    out = [table]
+    out = [table, "<h4>Technicals: daily and 5-minute</h4>", _index_tech(res, ds, names)]
     items = []
     if v:
         items += _vix_lines(v)[:2]                       # VIX level and today's path
@@ -571,11 +634,11 @@ def _index_desk(res, ds, sday, events_path, ctx_day):
                      + ("small caps leading: broad risk appetite" if d_i > 0.15 else
                         "small caps lagging: narrow market" if d_i < -0.15 else "moving together") + "</li>")
     out.append("<ul>" + "".join(items) + "</ul>")
-    out.append("<h4>Day-trading plan (rules, not forecasts)</h4>" + _playbook(res, v, events_path, ctx_day))
+    out.append("<h4>Day-trading plan (rules, not forecasts)</h4>" + _playbook(res, v, ds, events_path, ctx_day))
     return "".join(out)
 
 
-def _playbook(res, v, events_path, ctx_day):
+def _playbook(res, v, ds, events_path, ctx_day):
     names = ("SPY", "QQQ", "IWM")
     ok = [res[s] for s in names if res.get(s, {}).get("ok") and res[s].get("vwap")]
     if not v:
@@ -612,6 +675,23 @@ def _playbook(res, v, events_path, ctx_day):
         lv = r.get("levels", {})
         levels.append(f"{s} PDH {R.num(lv.get('PDH'))} / PDL {R.num(lv.get('PDL'))} / VWAP {R.num(r['vwap'])}")
     lines.append("<li><b>Key levels:</b> " + " &middot; ".join(levels) + "</li>")
+    if regime in ("TREND UP", "TREND DOWN") and leader.get("atr"):
+        entry, side = leader["price"], ("long" if regime == "TREND UP" else "short")
+        stop = entry - leader["atr"] if side == "long" else entry + leader["atr"]
+        shares = position_size(ACCOUNT_EQUITY, entry, stop, RiskLimits())
+        lines.append(f"<li><b>Size:</b> {shares} shares of {leader['sym']} {side} for 1% risk "
+                     f"(${ACCOUNT_EQUITY * 0.01:,.0f}) with a 1 ATR stop at {R.num(stop)}. "
+                     f"Use the stop as the invalidation level.</li>")
+    checks = []
+    bps = _spread_bps(ds, leader["sym"])
+    if bps is not None and bps > MAX_SPREAD_BPS:
+        checks.append(f"spread {bps:.1f} bp is wide")
+    if leader.get("range_used") is not None and leader["range_used"] >= 1.0:
+        checks.append("today's range has already used a full ATR")
+    if _div(leader):
+        checks.append(f"RSI divergence on {leader['sym']} ({_div(leader)})")
+    lines.append("<li><b>Stand aside if:</b> " + ("; ".join(checks) if checks else "none of the stand-aside checks fire")
+                 + ".</li>")
     events, _ = load_events(events_path, ctx_day)
     high = [e for e in events if e.get("impact") == "High"]
     if high:

@@ -17,8 +17,16 @@ VRT, COHR, CRWD, TSLA, SPCX, NBIS, PLTR, ANT, BABA. (2026-10-28 list: 12 stocks,
 | 07 | AI Cloud, Software & Platforms | NBIS, PLTR, ANT |
 | 08 | China Internet & E-commerce | BABA |
 
-**Email:** market, top 10 setups, sector scoreboard, and risks / catalysts (gaps > 2%, RSI 70/30). Indicator rules: `../MAG 7/technical_analysis.md`
-(same engine).
+**Email (short, Super 20 Stocks):** index desk for SPY, QQQ, IWM and VIX (levels, VWAP side, 30-min move, bias,
+VIX-based expected range, prior high and low); index technicals (daily trend vs SMA 20/50/200, daily RSI and ATR,
+today's range used, 5-min RSI and MACD, ADX and trend checks, TTM squeeze, RSI divergence, volume POC/VAH/VAL,
+bid-ask spread); a rules-based day-trading plan (regime, leader index, divergence, key levels, 1-ATR-stop sizing for
+the paper account, event risk, stand-aside checks); breadth; top 10 setups; watch list; events and calendar.
+No Sectors section.
+
+**Conventions (not validated out of sample):** regime labels use VWAP side, day direction and VIX (see `_playbook`
+in `research/report.py`); spreads above 5 bp are flagged as wide; the 1-ATR stop and 1% risk use `src/risk.py`
+limits on a $25,000 paper account. These are checklists that make the day's read explicit, not a proven edge.
 
 ## Session context and policy / macro (added 2026-11-11)
 - **Session context** (calendar rules, no model calls): monthly options expiry, VIX expiry, quad witching with index
