@@ -149,7 +149,7 @@ MODERN_NOTES = {"13": "SQQQ, SOXS and UVXY are inverse / volatility hedges: show
 # stocks (no ETFs, no MAG 7) out of both agents' stocks plus 41 extra high-volume candidates (120 in total),
 # ranked on 20-day Robinhood data: hard screen ($200M+/day, price >= $5, ATR >= 2.5%), then the average of
 # the percentile ranks of dollar volume and ATR %. Same layout as MODERN (no ETF column).
-AI100_BENCHMARKS = ["SPY", "QQQ"]
+AI100_BENCHMARKS = ["SPY", "QQQ", "IWM"]
 AI100 = [
     ("01", "Semiconductors & Memory", "GPUs | Analog | Memory | Foundry | Equipment",
      [], ["TXN", "ALAB", "MCHP", "MRVL", "AVGO", "AMD", "INTC", "QCOM", "ON", "SNDK", "TSM", "MU", "KLAC", "LRCX", "AMAT", "ASML", "TER"]),

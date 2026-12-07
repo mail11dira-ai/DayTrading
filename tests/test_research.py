@@ -227,7 +227,7 @@ def _synthetic_dataset(symbols, session):
 def test_end_to_end_report_closed_session(agent):
     syms = {"mag7": MAG7 + ["SPY", "QQQ"], "aisectors": ai_symbols() + ["SPY", "QQQ", "SMH", "XLU"],
             "modern": modern_symbols() + ["SPY", "QQQ"],
-            "ai100": modern_symbols(agent="ai100") + ["SPY", "QQQ"],
+            "ai100": modern_symbols(agent="ai100") + ["SPY", "QQQ", "IWM"],
             "super100": modern_symbols(agent="super100") + ["SPY", "QQQ", "IWM"]}[agent]
     session = date(2026, 10, 12)
     ds = _synthetic_dataset(syms, session)
@@ -404,7 +404,7 @@ def test_plan_uses_one_extended_5min_pull_and_vix():
     five = [a for t, a in calls if t.endswith("get_equity_historicals") and a["interval"] == "5minute"]
     assert five and all(a["bounds"] == "extended" and a["start_time"] == "2026-10-06T08:00:00Z" for a in five)
     assert max(len(a["symbols"]) for a in five) == 10  # the tool's per-call limit
-    assert len(calls) == 30 and calls[-1][1] == {"instrument_ids": [VIX_ID]}  # 10 symbols per 5-minute call, no ratings for ai100
+    assert len(calls) == 32 and calls[-3][1] == {"instrument_ids": [VIX_ID]}  # 10 symbols per 5-minute call, no ratings for ai100
 
 
 def test_validate_stats_helpers():
@@ -525,7 +525,7 @@ def test_mag7_plan_fetches_vix_history():
     calls = plan("mag7", datetime(2026, 10, 23, 7, 59, tzinfo=CT))
     idx = [a for t, a in calls if t.endswith("get_index_historicals")]
     assert [a["interval"] for a in idx] == ["day", "5minute"] and all(a["instrument_ids"] == [VIX_ID] for a in idx)
-    assert not any(t.endswith("get_index_historicals") for t, _ in plan("ai100", datetime(2026, 10, 23, 7, 59, tzinfo=CT)))
+    assert sum(t.endswith("get_index_historicals") for t, _ in plan("ai100", datetime(2026, 10, 23, 7, 59, tzinfo=CT))) == 2
 
 
 
@@ -889,3 +889,17 @@ def test_index_playbook_sizes_trend_day_and_flags_divergence():
     assert "RSI divergence" not in html  # 'none' is not a divergence
     res["IWM"]["div"] = "bearish"  # IWM has the biggest move, so it is the leader
     assert "RSI divergence on IWM (bearish)" in _playbook(res, v, ds, None, date(2026, 10, 12))
+
+
+def test_ai100_short_email_has_index_desk_and_no_sectors():
+    from research.report import build
+    from research.universe import symbols
+    syms, bench = symbols("ai100")
+    assert "IWM" in bench
+    ds = _synthetic_dataset(syms + bench, date(2026, 10, 12))
+    ds.indexes["VIX"] = 18.0
+    title, html, missing, mode = build("ai100", ds, datetime(2026, 10, 13, 1, 0, tzinfo=CT), test=True)
+    assert missing == []
+    assert "Index desk: SPY, QQQ, IWM, VIX</h3>" in html and "Day-trading plan" in html
+    assert ">Sectors</h3>" not in html and ">Sectors<" not in html
+    assert "Top 5 setups</h3>" in html and "Top 10 setups" not in html

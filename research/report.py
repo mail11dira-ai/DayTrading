@@ -704,13 +704,14 @@ def _playbook(res, v, ds, events_path, ctx_day):
 
 
 def _brief_body(agent, res, syms, bench, earn, ds, sday, ctx_day, events_path):
-    if agent == "super100":
-        n_top = 10
+    if agent in ("super100", "ai100"):  # no Sectors section: index desk, plan, breadth, setups, watch, events
+        n_top = 10 if agent == "super100" else 5
         top, note = _top(res, syms, n_top)
         out = "<h3>Index desk: SPY, QQQ, IWM, VIX</h3>" + _index_desk(res, ds, sday, events_path, ctx_day)
         out += "<h3>Breadth</h3><ul>" + "".join(_breadth(res, syms, ds, day_only=True)) + "</ul>"
         out += f"<h3>Top {n_top} setups</h3>" + _brief_setups(top, note)
-        out += "<h3>Watch</h3>" + _brief_watch(res, syms, earn, 2, rsi=None)
+        out += "<h3>Watch</h3>" + _brief_watch(res, syms, earn, 2 if agent == "super100" else 3,
+                                                rsi=None if agent == "super100" else (75, 25))
         out += "<h3>Events and calendar</h3>" + _brief_events(ctx_day, events_path)
         return out
     secs = modern_layout(agent)
