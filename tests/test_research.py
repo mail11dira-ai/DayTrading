@@ -243,7 +243,7 @@ def test_end_to_end_report_closed_session(agent):
         assert not any(f"<b>{m}</b>" in html for m in MAG7)
     if agent == "ai100":
         assert "Weekend checklist" not in html and "ETFs Day %" not in html and "15</td>" in html
-        assert "Top 5 setups</h3>" in html and "Nearest S / R" not in html  # compact: no checklist, no per-sector tables, 5 setups
+        assert '>Bullish</span> setups</h3>' in html and '>Bearish</span> setups</h3>' in html and "Nearest S / R" not in html  # compact: no checklist, no per-sector tables
         assert "8/21" not in html and "20d RS" not in html and "5m RSI above 75 or below 25" in html  # day-trading only
     if agent == "modern":
         assert "Weekend checklist" in html and "Sector scoreboard" in html and "removed for day trading" in html
@@ -902,4 +902,4 @@ def test_ai100_short_email_has_index_desk_and_no_sectors():
     assert missing == []
     assert "Index desk: SPY, QQQ, IWM, VIX</h3>" in html and "Day-trading plan" in html
     assert ">Sectors</h3>" not in html and ">Sectors<" not in html
-    assert "Top 5 setups</h3>" in html and "Top 10 setups" not in html
+    assert "Top 5 " in html and '>Bullish</span> setups</h3>' in html and '>Bearish</span> setups</h3>' in html and "Top 5 setups</h3>" not in html
