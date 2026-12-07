@@ -544,8 +544,8 @@ def test_super100_universe_and_report():
     assert title.startswith("[TEST] Super 20 Stocks Research") and missing == []
     assert "Index desk: SPY, QQQ, IWM, VIX</h3>" in html and "Day-trading plan" in html and "Regime:" in html
     assert ">Sectors</h3>" not in html and ">Sectors<" not in html
-    assert "Top 10 setups</h3>" in html and "Weekend checklist" not in html
-    assert html.index("Index desk: SPY, QQQ, IWM, VIX") < html.index("Top 10 setups</h3>")
+    assert '>Bullish</span> setups</h3>' in html and '>Bearish</span> setups</h3>' in html and "Top 10 setups" not in html and "Weekend checklist" not in html
+    assert html.index("Index desk: SPY, QQQ, IWM, VIX") < html.index('>Bullish</span> setups</h3>')
 
 
 def _er_dataset(today):

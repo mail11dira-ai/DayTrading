@@ -716,14 +716,10 @@ def _brief_body(agent, res, syms, bench, earn, ds, sday, ctx_day, events_path):
     if agent in ("super100", "ai100"):  # no Sectors section: index desk, plan, breadth, setups, watch, events
         out = "<h3>Index desk: SPY, QQQ, IWM, VIX</h3>" + _index_desk(res, ds, sday, events_path, ctx_day)
         out += "<h3>Breadth</h3><ul>" + "".join(_breadth(res, syms, ds, day_only=True)) + "</ul>"
-        if agent == "ai100":  # AI Sectors 100: bullish and bearish setups in separate lists
-            bull, bull_note = _top_side(res, syms, "BULLISH", 5)
-            bear, bear_note = _top_side(res, syms, "BEARISH", 5)
-            out += "<h3>Top 5 Bullish setups</h3>" + _brief_setups(bull, bull_note)
-            out += "<h3>Top 5 Bearish setups</h3>" + _brief_setups(bear, bear_note)
-        else:
-            top, note = _top(res, syms, 10)
-            out += f"<h3>Top 10 setups</h3>" + _brief_setups(top, note)
+        bull, bull_note = _top_side(res, syms, "BULLISH", 5)  # bullish and bearish setups in separate lists
+        bear, bear_note = _top_side(res, syms, "BEARISH", 5)
+        out += "<h3>Top 5 Bullish setups</h3>" + _brief_setups(bull, bull_note)
+        out += "<h3>Top 5 Bearish setups</h3>" + _brief_setups(bear, bear_note)
         out += "<h3>Watch</h3>" + _brief_watch(res, syms, earn, 2 if agent == "super100" else 3,
                                                 rsi=None if agent == "super100" else (75, 25))
         out += "<h3>Events and calendar</h3>" + _brief_events(ctx_day, events_path)

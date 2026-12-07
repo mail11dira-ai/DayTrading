@@ -21,7 +21,7 @@ VRT, COHR, CRWD, TSLA, SPCX, NBIS, PLTR, ANT, BABA. (2026-10-28 list: 12 stocks,
 VIX-based expected range, prior high and low); index technicals (daily trend vs SMA 20/50/200, daily RSI and ATR,
 today's range used, 5-min RSI and MACD, ADX and trend checks, TTM squeeze, RSI divergence, volume POC/VAH/VAL,
 bid-ask spread); a rules-based day-trading plan (regime, leader index, divergence, key levels, 1-ATR-stop sizing for
-the paper account, event risk, stand-aside checks); breadth; top 10 setups; watch list; events and calendar.
+the paper account, event risk, stand-aside checks); breadth; top 5 bullish and top 5 bearish setups; watch list; events and calendar.
 No Sectors section.
 
 **Conventions (not validated out of sample):** regime labels use VWAP side, day direction and VIX (see `_playbook`
