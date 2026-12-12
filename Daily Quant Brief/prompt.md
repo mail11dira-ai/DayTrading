@@ -33,6 +33,9 @@ no hedging, no methodology.
    and Europe now (STOXX 600, DAX, FTSE 100) with % change and the one driver the source names; 10Y, DXY, oil,
    gold, BTC; today's Medium and High impact economic events (time, consensus). Search results mix in older
    years: use an index level or % only from a page or result dated today, and check the year.
+   Market structure: one search for the 23/5 trading change (NYSE, Nasdaq and other US venues, trading from
+   Sunday 9 p.m. ET to Friday 8 p.m. ET with a one-hour daily break, starting Monday 2026-12-07). Use only a page
+   dated 2026-12-04 or later that you actually read.
 
 Tier A: Goldman, Morgan Stanley, JPMorgan, BofA, Citi, Wells Fargo, UBS, Barclays, Deutsche, Bernstein, Evercore ISI,
 Jefferies, RBC, BMO, Mizuho. Tier B: Stifel, Piper Sandler, Needham, Wedbush, Oppenheimer, Raymond James, KeyBanc,
@@ -43,6 +46,12 @@ Truist, Baird, TD Cowen, Cantor, Wolfe, Loop, Rosenblatt, Melius, Guggenheim, Wi
 ### 1. Today
 - One line: regime (RISK-ON / RISK-OFF / MIXED) and why, with one number.
 - Bias table: Index | Bias | Key level | Flip level | Expected range. Rows: SPY, QQQ, IWM, VIX (VIX level and regime in the range cell).
+- Market structure (only if sourced under DATA item 2): one short paragraph. State the schedule and the start date
+  as reported, with the source link. Then "Our read:" in at most 3 bullets: (a) the 4:00 PM ET close and the 9:30 open
+  stay the reference points for gaps, levels and the opening range, so do not measure today's gap from an overnight
+  print; (b) overnight moves are thinner, so treat a move made after 8:00 PM ET as unconfirmed until it trades through
+  9:30 ET on volume; (c) no position should be held overnight by default under these levels; flat by 3:55 PM ET
+  unless a separate rule says otherwise.
 - Overnight (at most 4 lines, about 80 words):
   US: SPY, QQQ, IWM % from the 4:00 PM close, overnight high / low, and whether the move came overnight or in pre-market.
   Asia: one line, closes with %. Europe: one line, % now. Drop a line you could not source today.
@@ -74,7 +83,7 @@ One table, columns SPY | QQQ | IWM. Rows: Close (PS date), PM gap %, Prior high 
   the one level that flips the bias.
 - Calendar (ET / CT): Medium and High events only, one line each, e.g. "8:30 (7:30) CPI m/m, cons 0.3%, prior 0.2% — High".
 
-Footer: "Sources:" with up to 3 links (include the Asia or Europe source link if used). Then "Research only, not financial advice. No orders placed."
+Footer: "Sources:" with up to 3 links (include the market-structure, Asia or Europe source link if used). Then "Research only, not financial advice. No orders placed."
 
 ## SELF-CHECK (silent)
 The bias in section 1 matches the game plan; every number is from this session's data or marked "~"; no empty table;
