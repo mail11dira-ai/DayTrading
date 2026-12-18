@@ -1,0 +1,129 @@
+<title>Super 20 Stocks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Daily day-trading read-out for 20 large-cap stocks and the SPY, QQQ, IWM and VIX index desk: regime, index bias, top bullish and bearish setups with entry, target and invalidation levels, and the watch list. Research only. Works on a phone.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+/* Layout: one column, phone first. Cards for index and setups, a plain watch list. */
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --fg:#111827; --muted:#6b7280; --line:#e5e7eb;
+  --bull:#0a7d2c; --bear:#c0392b; --accent:#1f2d3d; --chip:#eef1f5;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1419; --card:#18202a; --fg:#e7ecf2; --muted:#9aa6b2; --line:#2a3440;
+    --bull:#4ade80; --bear:#f87171; --accent:#cbd5e1; --chip:#222c38; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1419; --card:#18202a; --fg:#e7ecf2; --muted:#9aa6b2; --line:#2a3440;
+  --bull:#4ade80; --bear:#f87171; --accent:#cbd5e1; --chip:#222c38; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font:14px/1.45 -apple-system,"Segoe UI",Inter,Arial,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-top:14px; padding-bottom:28px; max-width:680px; margin:0 auto;
+  overflow-x:hidden;
+}
+header h1{font-size:22px; margin:0 0 4px; letter-spacing:-.01em}
+.sub{color:var(--muted); font-size:12px}
+.regime{display:inline-block; margin-top:10px; padding:4px 10px; border-radius:999px; background:var(--chip); font-weight:700; font-size:12px; letter-spacing:.04em}
+h2{font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:22px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line)}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; flex:1 1 150px; min-width:0}
+.card .sym{font-weight:700; font-size:15px}
+.card .px{font-size:20px; font-weight:700; font-variant-numeric:tabular-nums}
+.card .meta{color:var(--muted); font-size:12px; margin-top:4px; font-variant-numeric:tabular-nums}
+.pos{color:var(--bull); font-weight:700}
+.neg{color:var(--bear); font-weight:700}
+.bias-bull{color:var(--bull); font-weight:700}
+.bias-bear{color:var(--bear); font-weight:700}
+.setup{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px}
+.setup .top{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+.setup .name{font-weight:700; font-size:15px}
+.setup .grid{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-top:8px; font-variant-numeric:tabular-nums}
+.setup .grid div{font-size:11px; color:var(--muted)}
+.setup .grid b{display:block; color:var(--fg); font-size:13px}
+.setup .why{color:var(--muted); font-size:12px; margin-top:6px}
+ul.plain{margin:0; padding-left:18px}
+ul.plain li{margin:4px 0}
+.note{color:var(--muted); font-size:11px; margin-top:20px}
+.tbl{width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:right; padding:6px 4px; border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{color:var(--muted); font-weight:600}
+.scroll{overflow-x:auto}
+</style>
+<body>
+<header>
+  <h1>Super 20 Stocks</h1>
+  <div class="sub" id="asof"></div>
+  <div class="regime" id="regime"></div>
+</header>
+
+<h2>Index desk</h2>
+<div class="row" id="index"></div>
+<div class="sub" id="vix" style="margin-top:8px"></div>
+
+<h2>Technicals</h2>
+<div class="scroll"><table class="tbl" id="tech"></table></div>
+
+<h2>Plan</h2>
+<ul class="plain" id="plan"></ul>
+
+<h2>Top 5 bullish setups</h2>
+<div id="bull"></div>
+
+<h2>Top 5 bearish setups</h2>
+<div id="bear"></div>
+
+<h2>Watch</h2>
+<ul class="plain" id="watch"></ul>
+
+<div class="note">Research only, not financial advice. No orders placed. Levels are rule-based from the last close and the first 30 minutes. Figures are as of the stated run, not live.</div>
+
+<script>
+/* ---- DATA: update this object after each run ---- */
+const DATA = /*__DATA__*/null;
+/* ---- render ---- */
+const $ = id => document.getElementById(id);
+const sgn = n => (n>0?"+":"")+n.toFixed(2)+"%";
+const cls = n => n>0?"pos":(n<0?"neg":"");
+$("asof").textContent = DATA.asOf;
+$("regime").textContent = DATA.regime;
+$("index").innerHTML = DATA.index.map(i => `
+  <div class="card">
+    <div class="sym">${i.sym}</div>
+    <div class="px">${i.px.toFixed(2)}</div>
+    <div class="meta"><span class="${cls(i.day)}">${sgn(i.day)}</span> day · VWAP ${i.vwap.toFixed(2)}</div>
+    <div class="meta">30m vs QQQ ${sgn(i.rs30)}</div>
+    <div class="meta"><span class="bias-bull">${i.bias}</span> ${i.score>0?"+":""}${i.score}</div>
+    <div class="meta">Expected ${i.band_pct}: ${i.band}</div>
+    <div class="meta">Prior H / L ${i.pdh} / ${i.pdl}</div>
+  </div>`).join("");
+$("vix").textContent = DATA.vix;
+$("tech").innerHTML = DATA.tech.map((r,k) => "<tr>" + r.map((c,j) =>
+  k===0 ? `<th>${c}</th>` : (j===0 ? `<td>${c}</td>` : `<td>${c}</td>`)).join("") + "</tr>").join("");
+$("plan").innerHTML = DATA.plan.map(p => `<li>${p}</li>`).join("");
+const setup = (s, side) => `
+  <div class="setup">
+    <div class="top"><span class="name">${s.sym}</span>
+      <span class="${side==="bull"?"bias-bull":"bias-bear"}">${side==="bull"?"BULLISH":"BEARISH"} ${s.score>0?"+":""}${s.score}</span></div>
+    <div class="grid">
+      <div>Entry<b>${s.entry}</b></div>
+      <div>Target<b>${s.target}</b></div>
+      <div>Invalid<b>${s.stop}</b></div>
+      <div>R/R<b>${s.rr}</b></div>
+    </div>
+    <div class="why">Trigger: ${s.why} · In play ${s.inplay}</div>
+  </div>`;
+$("bull").innerHTML = DATA.bull.map(s => setup(s,"bull")).join("");
+$("bear").innerHTML = DATA.bear.map(s => setup(s,"bear")).join("");
+$("watch").innerHTML = DATA.watch.map(w => `<li>${w}</li>`).join("");
+</script>

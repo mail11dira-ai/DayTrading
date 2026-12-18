@@ -903,3 +903,16 @@ def test_ai100_short_email_has_index_desk_and_no_sectors():
     assert "Index desk: SPY, QQQ, IWM, VIX</h3>" in html and "Day-trading plan" in html
     assert ">Sectors</h3>" not in html and ">Sectors<" not in html
     assert "Top 5 " in html and '>Bullish</span> setups</h3>' in html and '>Bearish</span> setups</h3>' in html and "Top 5 setups</h3>" not in html
+
+
+def test_super20_app_payload_and_page():
+    from research import app
+    from research.universe import symbols
+    syms, bench = symbols("super100")
+    ds = _synthetic_dataset(syms + bench, date(2026, 10, 12))
+    data = app.payload(ds, datetime(2026, 10, 13, 1, 0, tzinfo=CT))
+    assert [i["sym"] for i in data["index"]] == ["SPY", "QQQ", "IWM"] and len(data["tech"]) == 7
+    assert data["regime"].split(".")[0] in ("MIXED", "TREND UP", "TREND DOWN", "HIGH VOLATILITY")
+    assert len(data["bull"]) <= 5 and len(data["bear"]) <= 5 and len(data["watch"]) == 3
+    html = app.render_html(data)
+    assert "/*__DATA__*/" not in html and "<title>Super 20 Stocks</title>" in html and "</script>" in html
