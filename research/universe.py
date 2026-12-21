@@ -152,17 +152,17 @@ MODERN_NOTES = {"13": "SQQQ, SOXS and UVXY are inverse / volatility hedges: show
 AI100_BENCHMARKS = ["SPY", "QQQ", "IWM"]
 AI100 = [
     ("01", "Semiconductors & Memory", "GPUs | Analog | Memory | Foundry | Equipment",
-     [], ["TXN", "ALAB", "MCHP", "MRVL", "AVGO", "AMD", "INTC", "QCOM", "ON", "SNDK", "TSM", "MU", "KLAC", "LRCX", "AMAT", "ASML", "TER"]),
+     [], ["TXN", "ALAB", "MCHP", "MRVL", "AVGO", "AMD", "INTC", "QCOM", "ON", "SNDK", "TSM", "MU", "KLAC", "LRCX", "AMAT", "ASML", "TER", "ARM"]),
     ("02", "AI Infrastructure / Networking / Optical", "Servers | Networking | Optical | Connectivity",
-     [], ["SMCI", "HPE", "DELL", "ANET", "LITE", "COHR", "CRDO", "AAOI"]),
+     [], ["SMCI", "HPE", "DELL", "ANET", "LITE", "COHR", "CRDO", "AAOI", "ORCL", "GLW"]),
     ("03", "Neo-Cloud / AI Hosting", "AI hosting | Data centres | Bitcoin-miner hosting",
      [], ["NBIS", "IREN", "CIFR", "WULF", "CRWV"]),
     ("04", "Software & AI Apps", "Data | Apps | Enterprise | EDA",
-     [], ["DDOG", "INTU", "APP", "IBM", "SNPS"]),
+     [], ["DDOG", "INTU", "APP", "IBM", "SNPS", "NET", "SNOW"]),
     ("05", "Cybersecurity", "Platforms | Endpoint | Network security",
      [], ["PANW", "CRWD", "FTNT"]),
     ("06", "Power / Energy / Nuclear", "Turbines | Utilities | Nuclear | Solar | Grid",
-     [], ["GEV", "VST", "OKLO", "ETN", "FSLR", "SO", "NEE"]),
+     [], ["GEV", "VST", "CEG", "BE", "ETN", "FSLR", "SO", "NEE"]),
     ("07", "Metals & Miners", "Gold | Copper | Rare earths | Coal",
      [], ["MP", "CDE", "HL", "NEM"]),
     ("08", "Materials & Real Estate", "Industrial gases | REITs",
@@ -182,8 +182,10 @@ AI100 = [
     ("15", "Banks, Payments & Insurance", "Banks | Brokers | Payments | Insurance",
      [], ["GS", "WFC", "BLK", "V", "MA", "AFRM", "SOFI", "PGR"]),
     ("16", "Crypto & Bitcoin Miners", "Bitcoin treasury | Exchange | Stablecoin | Miners",
-     [], ["MSTR", "COIN", "CRCL", "RIOT", "CLSK", "MARA"]),
+     [], ["MSTR", "COIN", "CRCL", "RIOT", "MARA"]),
 ]
+# 2026-12-21 review (20-day average dollar volume, project screen $200M/day): removed CLSK ($111M) and OKLO ($179M);
+# added ARM, ORCL, GLW, NET, SNOW, CEG, BE (all above $800M/day). Total 106.
 # Super 10 (formerly Super 100; 2026-10-27): the user's list of 100 large / liquid US-listed leaders (MSFT was listed twice; SPCX added as #100), grouped
 # 2026-11-27: user added ANT, CRWD (already listed), NBIS, MU, PLTR, BABA, MRVL, COHR - placed in sectors 02, 03, 07 and 08.
 # 2026-11-27: user added ASML (sector 02) and renamed the agent "Super 20 Stocks" (display name only; key stays super100).

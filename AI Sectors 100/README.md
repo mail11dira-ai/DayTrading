@@ -1,6 +1,8 @@
 # AI Sectors 100 — Stock Research Agent
 
-Research-only day-trading report on a fixed list of **101 unique stocks** in **16 sectors** (benchmarks SPY, QQQ),
+**2026-12-21 review:** removed CLSK and OKLO (20-day average dollar volume below the $200M screen); added ARM, ORCL, GLW, NET, SNOW, CEG and BE (each above $800M a day).
+
+Research-only day-trading report on a fixed list of **106 unique stocks** in **16 sectors** (benchmarks SPY, QQQ),
 built from Robinhood data and emailed to mail11dira@gmail.com Mon-Fri. **No orders are ever placed.**
 MAG 7 stays in its own agent (`../MAG 7`) and is excluded here; no ETFs.
 
@@ -16,12 +18,12 @@ The previous list (120 candidates, screened on dollar volume and ATR) is in the 
 
 | # | Sector | Stocks |
 |---|---|---|
-| 01 | Semiconductors & Memory (17) | TXN, ALAB, MCHP, MRVL, AVGO, AMD, INTC, QCOM, ON, SNDK, TSM, MU, KLAC, LRCX, AMAT, ASML, TER |
-| 02 | AI Infrastructure / Networking / Optical (8) | SMCI, HPE, DELL, ANET, LITE, COHR, CRDO, AAOI |
+| 01 | Semiconductors & Memory (18) | TXN, ALAB, MCHP, MRVL, AVGO, AMD, INTC, QCOM, ON, SNDK, TSM, MU, KLAC, LRCX, AMAT, ASML, TER, ARM |
+| 02 | AI Infrastructure / Networking / Optical (10) | SMCI, HPE, DELL, ANET, LITE, COHR, CRDO, AAOI, ORCL, GLW |
 | 03 | Neo-Cloud / AI Hosting (5) | NBIS, IREN, CIFR, WULF, CRWV |
-| 04 | Software & AI Apps (5) | DDOG, INTU, APP, IBM, SNPS |
+| 04 | Software & AI Apps (7) | DDOG, INTU, APP, IBM, SNPS, NET, SNOW |
 | 05 | Cybersecurity (3) | PANW, CRWD, FTNT |
-| 06 | Power / Energy / Nuclear (7) | GEV, VST, OKLO, ETN, FSLR, SO, NEE |
+| 06 | Power / Energy / Nuclear (8) | GEV, VST, CEG, BE, ETN, FSLR, SO, NEE |
 | 07 | Metals & Miners (4) | MP, CDE, HL, NEM |
 | 08 | Materials & Real Estate (2) | LIN, AMT |
 | 09 | Quantum (3) | IONQ, RGTI, QBTS |
@@ -31,7 +33,7 @@ The previous list (120 candidates, screened on dollar volume and ATR) is in the 
 | 13 | Consumer Staples (2) | WMT, PG |
 | 14 | Healthcare (8) | MRNA, VRTX, JNJ, ABBV, LLY, UNH, TMO, ISRG |
 | 15 | Banks, Payments & Insurance (8) | GS, WFC, BLK, V, MA, AFRM, SOFI, PGR |
-| 16 | Crypto & Bitcoin Miners (6) | MSTR, COIN, CRCL, RIOT, CLSK, MARA |
+| 16 | Crypto & Bitcoin Miners (5) | MSTR, COIN, CRCL, RIOT, MARA |
 
 Benchmarks: SPY, QQQ. Sector grouping is by business line.
 

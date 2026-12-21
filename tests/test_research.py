@@ -152,7 +152,7 @@ def test_modern_universe_dedup_and_mag7():
 
 def test_ai100_universe_is_100_unique_stocks():
     syms = modern_symbols(agent="ai100")
-    assert len(syms) == 101 and len(set(syms)) == 101 and "CRWV" in syms  # 100 + CRWV (added 2026-10-28)
+    assert len(syms) == 106 and len(set(syms)) == 106 and "CRWV" in syms and "ARM" in syms and "OKLO" not in syms  # 2026-12-21 review
     assert modern_symbols("ETF", agent="ai100") == [] and not set(syms) & set(MAG7)
     assert {"NBIS", "IREN", "MU", "LITE", "MSTR", "UNP", "GE"} <= set(syms)
     from research.plan import plan
