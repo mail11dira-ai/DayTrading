@@ -15,6 +15,7 @@ from . import collect, market as M, render as R
 from .events import load_events, session_context
 from .analyze import analyze, detect_mode, earnings_within, now_ct
 from .universe import (AI_SECTORS, EMPTY_LAYER_NOTE, INVERSE, modern_layout, symbols)
+from . import relstrength as RS
 from src.risk import RiskLimits, position_size
 
 ACCOUNT_EQUITY = 25_000.0  # the paper account used throughout this repo (src/risk.py limits apply)
@@ -712,10 +713,29 @@ def _top_side(res, syms, side, n):
     return cands[:n], note
 
 
+def _rs_section(res, syms):
+    """Relative strength: 20-session vs SPY, 30-minute vs QQQ, quadrant, and the 5 leaders and 5 laggards."""
+    rows = RS.table_rows(res, syms)
+    if not rows:
+        return "<p>No relative strength data today.</p>"
+    lead, lag = RS.leaders_laggards(rows, 5)
+    hdr = ["Stock", "20d vs SPY", "30m vs QQQ", "Quadrant", "Percentile", "Bias"]
+
+    def row(x):
+        return [f"<b>{x['sym']}</b>", R.pct(x["rs20"]), R.pct(x["rs30"]), x["quad"] or R.NA,
+                f"{x['pctile']}", R.bias({"bias_label": x["bias"], "bias": x["bias_score"]}) if x.get("bias") else R.NA]
+    out = "<p><b>Leaders</b> (strongest 20-day outperformance vs SPY)</p>" + R.table(hdr, [row(x) for x in lead], left=1)
+    out += "<p><b>Laggards</b></p>" + R.table(hdr, [row(x) for x in lag], left=1)
+    out += ("<p><i>Quadrant: leading = outperforming on both horizons; improving = weak over 20 days but now beating QQQ; "
+            "fading = strong over 20 days but now lagging QQQ; lagging = weak on both. Labels only, not a filter.</i></p>")
+    return out
+
+
 def _brief_body(agent, res, syms, bench, earn, ds, sday, ctx_day, events_path):
     if agent in ("super100", "ai100"):  # no Sectors section: index desk, plan, breadth, setups, watch, events
         out = "<h3>Index desk: SPY, QQQ, IWM, VIX</h3>" + _index_desk(res, ds, sday, events_path, ctx_day)
         out += "<h3>Breadth</h3><ul>" + "".join(_breadth(res, syms, ds, day_only=True)) + "</ul>"
+        out += "<h3>Relative strength</h3>" + _rs_section(res, syms)
         bull, bull_note = _top_side(res, syms, "BULLISH", 5)  # bullish and bearish setups in separate lists
         bear, bear_note = _top_side(res, syms, "BEARISH", 5)
         out += "<h3>Top 5 Bullish setups</h3>" + _brief_setups(bull, bull_note)

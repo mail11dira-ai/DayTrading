@@ -916,3 +916,14 @@ def test_super20_app_payload_and_page():
     assert len(data["bull"]) <= 5 and len(data["bear"]) <= 5 and len(data["watch"]) == 3
     html = app.render_html(data)
     assert "/*__DATA__*/" not in html and "<title>Super 20 Stocks</title>" in html and "</script>" in html
+
+
+def test_short_emails_have_relative_strength_section():
+    from research.report import build
+    from research.universe import symbols
+    for agent in ("ai100", "super100"):
+        syms, bench = symbols(agent)
+        ds = _synthetic_dataset(syms + bench, date(2026, 10, 12))
+        ds.indexes["VIX"] = 18.0
+        title, html, missing, mode = build(agent, ds, datetime(2026, 10, 13, 1, 0, tzinfo=CT), test=True)
+        assert "Relative strength</h3>" in html and "Quadrant" in html and "Leaders" in html and "Laggards" in html
