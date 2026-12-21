@@ -152,7 +152,7 @@ def test_modern_universe_dedup_and_mag7():
 
 def test_ai100_universe_is_100_unique_stocks():
     syms = modern_symbols(agent="ai100")
-    assert len(syms) == 106 and len(set(syms)) == 106 and "CRWV" in syms and "ARM" in syms and "OKLO" not in syms  # 2026-12-21 review
+    assert len(syms) == 109 and len(set(syms)) == 109 and "CRWV" in syms and "ARM" in syms and "OKLO" not in syms  # 2026-12-21 review
     assert modern_symbols("ETF", agent="ai100") == [] and not set(syms) & set(MAG7)
     assert {"NBIS", "IREN", "MU", "LITE", "MSTR", "UNP", "GE"} <= set(syms)
     from research.plan import plan
@@ -404,7 +404,7 @@ def test_plan_uses_one_extended_5min_pull_and_vix():
     five = [a for t, a in calls if t.endswith("get_equity_historicals") and a["interval"] == "5minute"]
     assert five and all(a["bounds"] == "extended" and a["start_time"] == "2026-10-06T08:00:00Z" for a in five)
     assert max(len(a["symbols"]) for a in five) == 10  # the tool's per-call limit
-    assert len(calls) == 32 and calls[-3][1] == {"instrument_ids": [VIX_ID]}  # 10 symbols per 5-minute call, no ratings for ai100
+    assert len(calls) == 34 and calls[-3][1] == {"instrument_ids": [VIX_ID]}  # 10 symbols per 5-minute call, no ratings for ai100
 
 
 def test_validate_stats_helpers():

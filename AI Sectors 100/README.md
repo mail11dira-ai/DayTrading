@@ -1,8 +1,8 @@
 # AI Sectors 100 — Stock Research Agent
 
-**2026-12-21 review:** removed CLSK and OKLO (20-day average dollar volume below the $200M screen); added ARM, ORCL, GLW, NET, SNOW, CEG and BE (each above $800M a day).
+**2026-12-21 review:** removed CLSK and OKLO (20-day average dollar volume below the $200M screen); added ARM, ORCL, GLW, NET, SNOW, CEG and BE (each above $800M a day). Follow-up: added WDC, STX and MDB.
 
-Research-only day-trading report on a fixed list of **106 unique stocks** in **16 sectors** (benchmarks SPY, QQQ),
+Research-only day-trading report on a fixed list of **109 unique stocks** in **16 sectors** (benchmarks SPY, QQQ),
 built from Robinhood data and emailed to mail11dira@gmail.com Mon-Fri. **No orders are ever placed.**
 MAG 7 stays in its own agent (`../MAG 7`) and is excluded here; no ETFs.
 
@@ -19,9 +19,9 @@ The previous list (120 candidates, screened on dollar volume and ATR) is in the 
 | # | Sector | Stocks |
 |---|---|---|
 | 01 | Semiconductors & Memory (18) | TXN, ALAB, MCHP, MRVL, AVGO, AMD, INTC, QCOM, ON, SNDK, TSM, MU, KLAC, LRCX, AMAT, ASML, TER, ARM |
-| 02 | AI Infrastructure / Networking / Optical (10) | SMCI, HPE, DELL, ANET, LITE, COHR, CRDO, AAOI, ORCL, GLW |
+| 02 | AI Infrastructure / Networking / Optical (12) | SMCI, HPE, DELL, ANET, LITE, COHR, CRDO, AAOI, ORCL, GLW, WDC, STX |
 | 03 | Neo-Cloud / AI Hosting (5) | NBIS, IREN, CIFR, WULF, CRWV |
-| 04 | Software & AI Apps (7) | DDOG, INTU, APP, IBM, SNPS, NET, SNOW |
+| 04 | Software & AI Apps (8) | DDOG, INTU, APP, IBM, SNPS, NET, SNOW, MDB |
 | 05 | Cybersecurity (3) | PANW, CRWD, FTNT |
 | 06 | Power / Energy / Nuclear (8) | GEV, VST, CEG, BE, ETN, FSLR, SO, NEE |
 | 07 | Metals & Miners (4) | MP, CDE, HL, NEM |
