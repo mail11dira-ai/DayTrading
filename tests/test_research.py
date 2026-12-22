@@ -927,3 +927,17 @@ def test_short_emails_have_relative_strength_section():
         ds.indexes["VIX"] = 18.0
         title, html, missing, mode = build(agent, ds, datetime(2026, 10, 13, 1, 0, tzinfo=CT), test=True)
         assert "Relative strength</h3>" in html and "Quadrant" in html and "Leaders" in html and "Laggards" in html
+
+
+def test_unusual_bars_stage_and_relative_strength_block():
+    from research import unusual as U
+    from research.unusual import Flow
+    fl = Flow()
+    now = datetime(2026, 10, 27, 9, 30, tzinfo=CT)
+    calls = U.calls_bars(fl, now)
+    tools = [t for t, _ in calls]
+    assert "get_equity_quotes" in " ".join(tools) and "get_equity_historicals" in " ".join(tools)
+    syms = {s for _, a in calls for s in a.get("symbols", [])}
+    assert {"SPY", "QQQ"} <= syms
+    assert "No relative strength data today" in U._rs_block(fl, [{"sym": "AAA", "label": "BULLISH"}], now)
+    assert U._rs_block(fl, [], now) == "<p>None today.</p>"

@@ -24,7 +24,8 @@ from datetime import date, datetime, timedelta
 from html import escape
 
 from . import collect, render as R
-from .analyze import now_ct
+from . import relstrength as RS
+from .analyze import analyze, detect_mode, now_ct
 from .er import session_day
 from .plan import P, chunks
 
@@ -67,9 +68,11 @@ class Flow:
         self.expiries = {}    # sym -> [dates]
         self.contracts = {}   # instrument id -> {sym, type, strike, exp}
         self.oquotes = {}     # instrument id -> quote dict
+        self.ds = collect.Dataset()   # stock quotes and bars, for the same analysis the other agents use
         self.sources = 0
 
     def add(self, payload):
+        self.ds.add(payload)
         if not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
             return
         data = payload["data"]
@@ -217,6 +220,18 @@ def score(fl, u, today):
     return u
 
 
+def calls_bars(fl, now):
+    """Stock quotes, 5-minute extended bars and daily bars for the shortlist, plus SPY and QQQ (relative strength)."""
+    syms = sorted(set(shortlist(fl, now)) | {"SPY", "QQQ"})
+    today = now.date()
+    start5, startd = f"{today - timedelta(days=14)}T08:00:00Z", f"{today - timedelta(days=60)}T00:00:00Z"
+    out = [(P + "get_equity_quotes", {"symbols": c}) for c in chunks(syms, 20)]
+    out += [(P + "get_equity_historicals", {"symbols": c, "interval": "5minute", "bounds": "extended", "start_time": start5})
+            for c in chunks(syms, 10)]
+    out += [(P + "get_equity_historicals", {"symbols": c, "interval": "day", "start_time": startd}) for c in chunks(syms, 10)]
+    return out
+
+
 # ---------------------------------------------------------------- calls per stage
 def calls_scan(now):
     frac = pace(now)
@@ -294,6 +309,31 @@ def _rows(top):
 HEAD = ["#", "Stock", "Call / score", "Price (chg)", "Premium", "Options RVOL", "Top contract", "IV / rank"]
 
 
+def _rs_block(fl, picks, now):
+    """Relative strength for the flagged names, from the same analysis the other agents use."""
+    if not picks:
+        return "<p>None today.</p>"
+    mode, sday = detect_mode(fl.ds, now)
+    res = {s: analyze(fl.ds, s, mode, sday, now) for s in sorted({r["sym"] for r in picks} | {"SPY", "QQQ"})}
+    rows = {x["sym"]: x for x in RS.table_rows(res, [r["sym"] for r in picks])}
+    if not rows:
+        return "<p>No relative strength data today (bars not loaded).</p>"
+    out = []
+    for r in picks:
+        x = rows.get(r["sym"])
+        if x is None:
+            out.append(["<b>" + r["sym"] + "</b>", r["label"].title(), R.NA, R.NA, R.NA, R.NA])
+            continue
+        agrees = (r["label"] == "BULLISH") == (x["quad"] in ("leading", "improving")) if x["quad"] else None
+        check = R.NA if agrees is None else ("agrees with flow" if agrees else "against flow")
+        out.append(["<b>" + r["sym"] + "</b>", r["label"].title(), R.pct(x["rs20"]), R.pct(x["rs30"]),
+                    x["quad"] or R.NA, check])
+    return (R.table(["Stock", "Flow", "20d vs SPY", "30m vs QQQ", "Quadrant", "Check"], out, left=2)
+            + "<p><i>Quadrant: leading = outperforming on both horizons; improving = weak over 20 days but now beating QQQ; "
+              "fading = strong over 20 days but now lagging QQQ; lagging = weak on both. The check only compares "
+              "flow direction with the quadrant; it does not change the score.</i></p>")
+
+
 def build(fl, now, test=False):
     today = session_day(now)
     short = shortlist(fl, now)
@@ -324,9 +364,10 @@ def build(fl, now, test=False):
             body += f"<br>&nbsp;&nbsp;{escape(_contract(cs['unusual'][0], cs['exp']))}"
         body += "</li>"
     body += "</ul>"
+    body += "<h3>4. Relative strength</h3>" + _rs_block(fl, bull + bear, now)
     rest = [r for r in scored if r not in bull and r not in bear]
     if rest:
-        body += "<h3>4. Also screened</h3><p>" + ", ".join(f"{r['sym']} {_label(r)} {r['total']:+d}" for r in rest) + "</p>"
+        body += "<h3>5. Also screened</h3><p>" + ", ".join(f"{r['sym']} {_label(r)} {r['total']:+d}" for r in rest) + "</p>"
     body += ("<h3>Method</h3><p>Fixed-weight checklist, not validated out of sample. Score: call share of premium (&plusmn;2), "
              "unusual-contract call share (volume &gt; open interest, &ge; $50K, &plusmn;1), stock move &ge; 1% (&plusmn;1). "
              "Ranked by options RVOL, then premium. RVOL is pace-adjusted to the time of day. Sweeps and trade side are not "
@@ -357,7 +398,7 @@ def _pinned_now(stage, override):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="UNUSUAL agent: unusual options flow, research only")
-    ap.add_argument("stage", choices=["scan", "chains", "contracts", "quotes", "report"])
+    ap.add_argument("stage", choices=["scan", "chains", "contracts", "quotes", "bars", "report"])
     ap.add_argument("--transcript")
     ap.add_argument("--data", help="directory of raw tool-result JSON files")
     ap.add_argument("--now", help="override current time (ISO, CT if no offset)")
@@ -375,7 +416,8 @@ def main(argv=None):
                 collect.load_transcript(path, fl)
     if a.stage != "report":
         calls = {"scan": lambda: calls_scan(now), "chains": lambda: calls_chains(fl, now),
-                 "contracts": lambda: calls_contracts(fl, now), "quotes": lambda: calls_quotes(fl, now)}[a.stage]()
+                 "contracts": lambda: calls_contracts(fl, now), "quotes": lambda: calls_quotes(fl, now),
+                 "bars": lambda: calls_bars(fl, now)}[a.stage]()
         for tool, args in calls:
             print(json.dumps({"tool": tool, "args": args}))
         return
